@@ -37,7 +37,7 @@ h3{font-size:1rem;font-weight:700}
 .btn.wide{width:100%} .btn.ghost{background:transparent;color:var(--rain);border:2px solid var(--rain)}
 .btn.danger{background:transparent;color:var(--bad);border:2px solid var(--bad)}
 .btn:disabled{opacity:.5}
-input[type=text],input[type=number],input[type=date],select,textarea{width:100%;background:var(--surface);border:2px solid var(--line);border-radius:8px;padding:12px;font-size:16px}
+input[type=text],input[type=password],input[type=number],input[type=date],select,textarea{width:100%;background:var(--surface);border:2px solid var(--line);border-radius:8px;padding:12px;font-size:16px}
 label.f{display:block;font-weight:700} label.f>input,label.f>select,label.f>textarea{margin-top:6px;font-weight:400}
 
 .sky{position:relative;overflow:hidden;color:#fff;padding:18px 20px 24px;transition:background .5s;border-radius:0 0 28px 28px}
@@ -162,16 +162,21 @@ const aparelho={
 };
 /* Planilha: dados da turma vão para o banco; "me" (peso e textos) fica só neste aparelho */
 let snap=null,snapAt=0,code="";try{code=localStorage.getItem("health-storm-codigo")||""}catch(e){}
+/* Senha de cada pessoa (só funciona com a planilha atualizada) */
+let auth=null;try{auth=JSON.parse(localStorage.getItem("health-storm-senha"))}catch(e){}
+let comSenha=false,temSenha=new Set(),tela=null;
+function guardar(a){auth=a;try{a?localStorage.setItem("health-storm-senha",JSON.stringify(a)):localStorage.removeItem("health-storm-senha")}catch(e){}}
+async function ficha(id,senha){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("hs|"+id+"|"+senha));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 async function api(body){
   let j;
-  try{const r=await fetch(BANCO,{method:"POST",body:JSON.stringify({...body,code})});j=await r.json()}
+  try{const r=await fetch(BANCO,{method:"POST",body:JSON.stringify({...body,code,auth})});j=await r.json()}
   catch(e){throw Object.assign(new Error("sem conexão"),{code:"read_failed"})}
   if(!j.ok)throw Object.assign(new Error(j.error),{code:"read_failed",wrongCode:j.error==="codigo"});
   return j;
 }
 async function fresh(){
   if(snap&&Date.now()-snapAt<5000)return snap;
-  const j=await api({op:"all"});snap={keys:new Set(j.keys),values:j.values};snapAt=Date.now();return snap;
+  const j=await api({op:"all"});comSenha=!!j.senhas;temSenha=new Set(j.senhas||[]);snap={keys:new Set(j.keys),values:j.values};snapAt=Date.now();return snap;
 }
 const banco={
   async get(k,s){if(!s)return aparelho.get(k,s);const c=await fresh();
@@ -217,11 +222,17 @@ async function boot(){
   $("#app").innerHTML='<p class="pad soft">Carregando a turma…</p>';
   try{me=await read("me",false);await load()}
   catch(e){if(e.wrongCode)return askCode("Código não conferiu. Tente de novo.");$("#app").innerHTML='<div class="pad stack"><h2>Não deu para carregar</h2><p>Seus dados não foram alterados. Confira a internet e tente de novo.</p><button class="btn" data-a="boot">Tentar de novo</button></div>';return}
+  tela=null;
   if(!me||!members[me.id])startDraft(me);
+  else if(comSenha){
+    if(!temSenha.has(me.id))tela={t:"criar",id:me.id};
+    else if(!auth||auth.id!==me.id)tela={t:"entrar",id:me.id};
+    else try{await api({op:"login",id:me.id,token:auth.token})}catch(e){tela={t:"entrar",id:me.id};guardar(null)}
+  }
   render();
 }
 async function refresh(force){
-  if(cd||busy||(!force&&Date.now()-lastLoad<60000))return;busy=true;
+  if(tela||cd||busy||(!force&&Date.now()-lastLoad<60000))return;busy=true;
   try{await load();render();if(force)toast("Atualizado")}catch(e){toast("Não deu para atualizar. Tente de novo em instantes.")}
   busy=false;
 }
@@ -347,7 +358,7 @@ async function flush(){
     catch(e){toast("O dia não foi salvo. Tentando de novo…");clearTimeout(sT);sT=setTimeout(flush,5000)}
   }
 }
-document.addEventListener("visibilitychange",()=>{if(document.hidden){if(pending.size)flush()}else if(me&&!draft)refresh()});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){if(pending.size)flush()}else if(me&&!draft&&!tela)refresh()});
 
 /* ---------- Pedaços de tela ---------- */
 const okPhoto=s=>typeof s==="string"&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s);
@@ -448,7 +459,7 @@ function vWho(){
   const m=members[who],T=today();if(!m){who=null;return vTurma()}
   const e=evals[who];
   return `<div class="pad stack"><button class="btn ghost" data-a="back">Voltar</button>
-  <div class="row">${av(m,88)}<div><h2>${esc(m.name)}</h2><p>${esc(m.habit)}</p><p class="soft small">${habitMsg(who)}</p></div></div>${who!==me.id&&!(closed&&!closed.ids.includes(me.id))?voteBox(who):""}
+  <div class="row">${av(m,88)}<div><h2>${esc(m.name)}</h2>${m.bio?`<p>${esc(m.bio)}</p>`:""}<p>${esc(m.habit)}</p><p class="soft small">${habitMsg(who)}</p></div></div>${who!==me.id&&!(closed&&!closed.ids.includes(me.id))?voteBox(who):""}
   <div class="between"><span><span class="num" style="font-size:2rem">${total(who,range("semana",T))}</span> semana</span><span><span class="num" style="font-size:2rem">${total(who,range("mes",T))}</span> mês</span><span><span class="num" style="font-size:2rem">${total(who,range("ano",T))}</span> ano</span></div>
   <h3>${cap(MES[dt(T).getMonth()])}</h3>${calendar(who,T)}<p class="soft small">Amarelo é dia forte, com ${FORTE} pontos ou mais.</p>
   <h3>Fotos mês a mês</h3>${strip()}${e&&e.length?`<h3>Como se sente</h3>${compare(e)}`:""}</div>`;
@@ -456,6 +467,7 @@ function vWho(){
 function vEu(){
   const m=members[me.id],E=me.evals||[],W=E.filter(x=>x.weight),T=today();
   return `<div class="pad stack"><div class="row">${av(m,72)}<div><h2>${esc(m.name)}</h2><p class="soft">${total(me.id,range("ano",T))} pontos em ${T.slice(0,4)}</p></div></div>
+  <label class="f">Minha bio<textarea rows="3" maxlength="160" id="bio" placeholder="Quem é você em poucas palavras">${esc(m.bio)}</textarea></label><p class="soft small">A turma vê. Só você edita.</p><button class="btn wide" data-a="bio">Salvar bio</button>
   <h2>Minhas fotos</h2><p class="soft small">Uma por mês, só do rosto. A turma toda vê, e a mais nova vira a foto de perfil.</p>${strip()}
   <label class="pick"><input type="file" accept="image/*" data-f="month"><span class="lbl">${photos[T.slice(0,7)]?"Trocar a foto deste mês":"Colocar a foto deste mês"}</span></label>
   <h2>Antes e depois</h2>${compare(E)}
@@ -464,23 +476,38 @@ function vEu(){
   <button class="btn wide" data-a="again">Fazer nova avaliação</button>
   <label class="check"><input type="checkbox" data-c="share" ${me.share?"checked":""}><span>Mostrar minhas notas de 0 a 10 para a turma. Peso e textos nunca aparecem.</span></label>
   <h2>Minhas metas</h2>${goals(m)}<button class="btn wide" data-a="goals">Salvar metas</button>
-  <h2>Sair</h2>${delAsk?`<p>Isso apaga seu perfil, pontos, fotos e avaliações. Não dá para desfazer.</p><button class="btn danger wide" data-a="del2">Apagar tudo</button><button class="btn ghost wide" data-a="delno">Cancelar</button>`:`<button class="btn danger wide" data-a="del">Apagar meus dados</button>`}</div>`;
+  ${comSenha?`<h2>Minha senha</h2>${campo("velha","Senha atual")}${campo("s1","Senha nova",1)}${campo("s2","Repita a senha nova",1)}<button class="btn ghost wide" data-a="trocar">Trocar senha</button><button class="btn ghost wide" data-a="sair">Sair deste aparelho</button>`:""}
+  <h2>Apagar</h2>${delAsk?`<p>Isso apaga seu perfil, pontos, fotos e avaliações. Não dá para desfazer.</p><button class="btn danger wide" data-a="del2">Apagar tudo</button><button class="btn ghost wide" data-a="delno">Cancelar</button>`:`<button class="btn danger wide" data-a="del">Apagar meus dados</button>`}</div>`;
 }
 const goals=m=>`<label class="f">Copos de água por dia<input type="number" inputmode="numeric" min="1" max="20" data-d="glasses" value="${esc(m.glasses)}"></label>
 <label class="f">Um hábito saudável<input type="text" maxlength="60" placeholder="Ler 10 páginas por dia" data-d="habit" value="${esc(m.habit)}"></label>
 <p class="soft small">Seja específico, para a turma saber se foi cumprido. Ele só vale ponto depois que todo mundo aprovar, e trocar o hábito abre nova votação.</p>`;
 
+/* ---------- Senha ---------- */
+const campo=(id,t,novo)=>`<label class="f">${t}<input type="password" id="${id}" maxlength="40" autocomplete="${novo?"new-password":"current-password"}"></label>`;
+function vTela(){
+  if(tela.t==="lista")return `<div class="pad stack"><h2>Quem é você?</h2>${Object.keys(members).filter(id=>temSenha.has(id)).map(id=>`<button class="btn ghost wide" data-a="sou" data-v="${esc(id)}">${esc(members[id].name)}</button>`).join("")||"<p>Ninguém criou senha ainda.</p>"}<button class="btn wide" data-a="novo">Criar um perfil novo</button></div>`;
+  const n=esc((members[tela.id]||{}).name);
+  if(tela.t==="criar")return `<div class="pad stack"><h2>Crie sua senha, ${n}</h2><p>Só quem tiver essa senha consegue entrar e mexer no seu perfil. Use pelo menos 6 caracteres.</p>${campo("s1","Senha",1)}${campo("s2","Repita a senha",1)}<button class="btn wide" data-a="criar">Salvar senha</button></div>`;
+  return `<div class="pad stack"><h2>Oi, ${n}</h2><p>Digite a sua senha.</p>${campo("s1","Senha")}<button class="btn wide" data-a="logar">Entrar</button><button class="btn ghost wide" data-a="outro">Não sou ${n}</button></div>`;
+}
+function senhaNova(a,b){if(a.length<6){toast("A senha precisa de pelo menos 6 caracteres.");return false}if(a!==b){toast("As duas senhas não estão iguais.");return false}return true}
+// peso e textos de cada perfil continuam guardados neste aparelho ao trocar de pessoa
+async function guardarMeu(){if(me)await write("me-"+me.id,me,false)}
+
 /* ---------- Cadastro e reavaliação ---------- */
 function startDraft(old,again){
   const m=old&&members[old.id];
-  draft={again:!!again,id:old?old.id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),name:m?m.name:"",photo:m?m.photo:"",glasses:m?m.glasses:8,habit:m?m.habit:"",scores:{},weight:"",text:"",share:old?!!old.share:false};step=again?1:0;
+  draft={again:!!again,id:old?old.id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),name:m?m.name:"",bio:m&&m.bio||"",senha:"",senha2:"",photo:m?m.photo:"",glasses:m?m.glasses:8,habit:m?m.habit:"",scores:{},weight:"",text:"",share:old?!!old.share:false};step=again?1:0;
 }
 function vDraft(){
   const D=draft,first=D.again?1:0,last=D.again?4:5,pc=(step-first+1)/(last-first+1)*100;let b="";
   if(step===0)b=`<h2 style="font-size:2.6rem">Health Storm</h2><p>Um ano cuidando da saúde com a turma. Primeiro, quem é você?</p>
    <label class="pick"><input type="file" accept="image/*" data-f="profile">${av({name:D.name||"+",photo:D.photo},128)}<br><span class="lbl">${D.photo?"Trocar foto":"Colocar foto do rosto"}</span></label>
    <label class="f">Nome<input type="text" maxlength="24" autocomplete="given-name" data-d="name" value="${esc(D.name)}"></label>
-   <p class="soft small">Nome, foto, hábitos e pontos ficam visíveis para quem abrir o app.</p>`;
+   <label class="f">Sua bio, se quiser<textarea rows="3" maxlength="160" data-d="bio" placeholder="Quem é você em poucas palavras">${esc(D.bio)}</textarea></label>
+   ${comSenha&&!D.again?`<label class="f">Crie uma senha<input type="password" maxlength="40" autocomplete="new-password" data-d="senha" value="${esc(D.senha)}"></label><label class="f">Repita a senha<input type="password" maxlength="40" autocomplete="new-password" data-d="senha2" value="${esc(D.senha2)}"></label>`:""}
+   <p class="soft small">Nome, foto, bio, hábitos e pontos ficam visíveis para a turma.</p>${comSenha&&!D.again?`<button class="btn ghost wide" data-a="tenho">Já tenho perfil</button>`:""}`;
   else if(step<=3){const s=QS[step-1];b=`<h2>${s.t}</h2><p class="soft">${s.s}</p><p class="soft small">Deslize para dar a nota. Pode deixar em branco.</p>${s.q.map(([k,t])=>`<div class="q"><label><span class="between"><span>${t}</span><output id="o-${k}">${D.scores[k]??"–"}</output></span><input type="range" min="0" max="10" step="1" value="${D.scores[k]??5}" data-q="${k}"></label></div>`).join("")}`}
   else if(step===4)b=`<h2>${D.again?"Para fechar":"Carta para você"}</h2>
    <label class="f">Peso em kg, se quiser<input type="number" inputmode="decimal" min="20" max="400" step="0.1" data-d="weight" value="${esc(D.weight)}"></label><p class="soft small">Só você vê. Peso não vale pontos.</p>
@@ -490,7 +517,7 @@ function vDraft(){
   return `<div class="pad stack"><div class="prog"><i style="width:${pc}%"></i></div>${b}<div class="row">${step>first||D.again?`<button class="btn ghost" data-a="prev">${step>first?"Voltar":"Cancelar"}</button>`:""}<button class="btn grow" data-a="next">${step===last?(D.again?"Salvar avaliação":"Entrar na tempestade"):"Continuar"}</button></div></div>`;
 }
 const num=(v,a,b,def)=>{const n=parseFloat(String(v).replace(",","."));return isFinite(n)?Math.min(b,Math.max(a,n)):def};
-const clean=m=>({name:m.name.trim(),photo:m.photo,glasses:Math.round(num(m.glasses,1,20,8)),habit:m.habit.trim()});
+const clean=m=>({name:m.name.trim(),photo:m.photo,glasses:Math.round(num(m.glasses,1,20,8)),habit:m.habit.trim(),bio:(m.bio||"").trim()});
 const pub=l=>l.map(({date,scores})=>({date,scores}));
 async function finish(){
   if(busy)return;busy=true;const D=draft;
@@ -499,6 +526,8 @@ async function finish(){
     const ev={date:today(),scores:D.scores,weight:D.weight===""?null:num(D.weight,20,400,null),text:D.text.trim()};
     const old=me&&me.id===D.id?me.evals||[]:[];
     const nm={id:D.id,share:D.share,evals:[...old,ev]};
+    if(!D.again&&comSenha){const token=await ficha(D.id,D.senha);
+      await api({op:"senha",id:D.id,token,old:token});guardar({id:D.id,token});temSenha.add(D.id)}
     if(!D.again){const m={...clean(D),since:today(),votes:(members[D.id]||{}).votes||{}};await write("member:"+D.id,m,true);members[D.id]=m;
       if(D.photo)await write("foto:"+D.id+":"+today().slice(0,7),D.photo,true)}
     await write("me",nm,false);me=nm;
@@ -539,6 +568,7 @@ function render(){
   cache={};
   const f=document.activeElement,sel=f&&f.dataset&&f.dataset.a?`[data-a="${f.dataset.a}"]${f.dataset.v!==undefined?`[data-v="${f.dataset.v}"]`:""}`:null;
   const banner=temporary?`<p class="warn">Modo de teste: ${local?"os dados ficam só neste aparelho":"aqui os dados somem ao fechar"}.</p>`:"";
+  if(tela){$("#app").innerHTML=banner+vTela();return}
   if(draft){$("#app").innerHTML=banner+vDraft();return}
   const v=who?vWho():{desafios:()=>cd?vChForm():chId?vChal():vChals(),hoje:vHoje,ranking:vRanking,turma:vTurma,eu:vEu}[view]();
   $("#app").innerHTML=banner+`<main>${v}</main><nav aria-label="Principal"><div>${[["hoje","Hoje"],["ranking","Ranking"],["desafios","Desafios"],["turma","Turma"],["eu","Eu"]].map(([k,t])=>`<button data-a="tab" data-v="${k}" ${view===k?'aria-current="page"':""}>${t}${k==="turma"&&toVote().length?` <span class="badge" aria-label="${toVote().length} votos pendentes">${toVote().length}</span>`:""}</button>`).join("")}</div></nav>`;
@@ -553,6 +583,23 @@ const flip=(a,i)=>{a[i]=a[i]?0:1};
 const act={
   entrar(){code=$("#codigo").value.trim();if(!code)return toast("Digite o código da turma.");try{localStorage.setItem("health-storm-codigo",code)}catch(e){}snap=null;boot()},
   boot,refresh:()=>refresh(true),
+  async bio(){try{await saveMember({bio:$("#bio").value.trim()});render();toast("Bio salva")}catch(e){toast("A bio não foi salva. Tente de novo.")}},
+  async criar(){const a=$("#s1").value;if(!senhaNova(a,$("#s2").value))return;
+    try{const token=await ficha(tela.id,a);await api({op:"senha",id:tela.id,token});guardar({id:tela.id,token});temSenha.add(tela.id);if(snap)snap=null;tela=null;render();toast("Senha criada")}catch(e){toast("A senha não foi salva. Tente de novo.")}},
+  async logar(){const id=tela.id;
+    try{const token=await ficha(id,$("#s1").value);await api({op:"login",id,token});guardar({id,token});
+      if(!me||me.id!==id){await guardarMeu();let meu=await read("me-"+id,false);
+        if(!meu){const a=await read("assess:"+id,true);meu={id,share:!!a,evals:(a||[]).map(x=>({...x,weight:null,text:""}))}}
+        await write("me",meu,false)}
+      draft=null;tela=null;view="hoje";snap=null;await boot()}
+    catch(e){toast(e.message==="senha"?"Senha não conferiu.":"Sem conexão. Tente de novo.")}},
+  sou(v){tela={t:"entrar",id:v};render();scrollTo(0,0)},
+  tenho(){tela={t:"lista"};render();scrollTo(0,0)},
+  outro(){tela={t:"lista"};render();scrollTo(0,0)},
+  async novo(){await guardarMeu();await aparelho.delete("me",false);me=null;guardar(null);tela=null;startDraft(null);render();scrollTo(0,0)},
+  async sair(){if(pending.size)await flush();if(pending.size)return toast("Ainda há dados sem salvar. Tente de novo em instantes.");guardar(null);tela={t:"entrar",id:me.id};draft=null;view="hoje";render();scrollTo(0,0)},
+  async trocar(){const a=$("#s1").value;if(!senhaNova(a,$("#s2").value))return;
+    try{const token=await ficha(me.id,a);await api({op:"senha",id:me.id,token,old:await ficha(me.id,$("#velha").value)});guardar({id:me.id,token});render();toast("Senha trocada")}catch(e){toast(e.message==="senha"?"A senha atual não conferiu.":"Não salvou. Tente de novo.")}},
   tab(v){if(cd&&v==='desafios')return;view=v;who=null;chId=null;chDel=false;delAsk=closing=false;rejecting=null;if(v==="hoje")day=today();render();scrollTo(0,0);if(v==="eu")loadPhotos(me.id);else if(v!=="hoje")refresh()},
   day(v){day=add(day,+v);render()},
   w(v){edit(d=>{d.w=d.w===+v?+v-1:+v})}, f(v){edit(d=>flip(d.f,+v))}, hb(){edit(d=>flip(d,"hb"))},
@@ -564,6 +611,7 @@ const act={
   again(){startDraft(me,true);render();scrollTo(0,0)},
   prev(){if(draft.again&&step===1){draft=null}else step--;render();scrollTo(0,0)},
   next(){const D=draft;if(step===0&&!D.name.trim())return toast("Escreva seu nome para continuar.");
+    if(step===0&&!D.again&&comSenha&&!senhaNova(D.senha,D.senha2))return;
     if(step===(D.again?4:5)){if(!D.again&&!D.habit.trim())return toast("Escreva seu hábito para continuar.");return finish()}
     step++;render();scrollTo(0,0)},
   async goals(){const m={...members[me.id]};document.querySelectorAll("[data-d]").forEach(i=>setD(m,i.dataset.d,i.value));
@@ -597,7 +645,7 @@ const act={
   async del2(){if(busy)return;busy=true;clearTimeout(sT);pending.clear();
     try{const id=me.id;for(const k of [...await keys("log:"+id+":"),...await keys("foto:"+id+":")])await store.delete(k,true);
       if(me.share)await store.delete("assess:"+id,true);await store.delete("member:"+id,true);await store.delete("me",false);
-      me=null;delAsk=false;view="hoje";busy=false;await boot();toast("Dados apagados")}
+      await store.delete("me-"+id,false);guardar(null);me=null;delAsk=false;view="hoje";busy=false;await boot();toast("Dados apagados")}
     catch(e){busy=false;toast("Nem tudo foi apagado. Tente de novo.")}}
 };
 function setD(o,k,v){o[k]=v}
