@@ -7,15 +7,15 @@
 <style>
 :root{
   color-scheme:light;
-  --ground:#E9F1F5; --surface:#FFFFFF; --ink:#12304A; --soft:#4C667B; --line:#CBDAE3;
-  --rain:#1F6A9C; --on-rain:#FFFFFF; --bolt:#FFC933; --on-bolt:#3A2A00; --tint:#D9E8F0; --bad:#B3372A;
+  --ground:#E6F5F2; --surface:#FFFFFF; --ink:#0E3B38; --soft:#40665F; --line:#BFDFD8;
+  --rain:#0B756A; --on-rain:#FFFFFF; --bolt:#FFC933; --on-bolt:#3A2A00; --tint:#CFEDE6; --bad:#B3372A;
   --display:"Avenir Next Condensed","Roboto Condensed","sans-serif-condensed","Arial Narrow",sans-serif;
   --body:"Avenir Next","Segoe UI",Roboto,"Helvetica Neue",sans-serif;
 }
 @media (prefers-color-scheme:dark){:root{
   color-scheme:dark;
-  --ground:#0F2233; --surface:#183246; --ink:#EAF3F8; --soft:#A6BECF; --line:#2F4D63;
-  --rain:#7CC0EA; --on-rain:#0B2234; --tint:#24455D; --bad:#FF9C8F;
+  --ground:#0A2624; --surface:#123734; --ink:#E6F7F3; --soft:#9FC9C0; --line:#28564F;
+  --rain:#6FDCCB; --on-rain:#062A26; --tint:#1D4A45; --bad:#FF9C8F;
 }}
 *{box-sizing:border-box}
 body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.45 var(--body);-webkit-text-size-adjust:100%}
@@ -41,7 +41,7 @@ input[type=text],input[type=number],input[type=date],select,textarea{width:100%;
 label.f{display:block;font-weight:700} label.f>input,label.f>select,label.f>textarea{margin-top:6px;font-weight:400}
 
 .sky{position:relative;overflow:hidden;color:#fff;padding:18px 20px 24px;transition:background .5s;border-radius:0 0 28px 28px}
-.sky.l0{background:#35709A}.sky.l1{background:#2A5A86}.sky.l2{background:#1E426E}.sky.l3{background:#142C55}
+.sky.l0{background:#14807A}.sky.l1{background:#106B66}.sky.l2{background:#0C5450}.sky.l3{background:#083D3B}
 .sky svg.weather{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .sky>*:not(svg){position:relative}
 .sky .score{font-size:6.2rem;letter-spacing:-.02em;margin-top:54px}
@@ -81,7 +81,7 @@ nav button[aria-current=page]{color:var(--ink);border-top-color:var(--bolt);font
 .line .num{font-size:1.4rem}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:.8rem}
 .cal .d{aspect-ratio:1;border-radius:5px;display:grid;place-items:center;background:var(--tint)}
-.cal .d.a{background:#9CC7E2;color:#12304A}.cal .d.b{background:#2A5A86;color:#fff}.cal .d.c{background:#FFC933;color:#3A2A00;font-weight:700}
+.cal .d.a{background:#8FD9CB;color:#0E3B38}.cal .d.b{background:#106B66;color:#fff}.cal .d.c{background:#FFC933;color:#3A2A00;font-weight:700}
 .cal .d.off{opacity:.45}
 .nets{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}.nets label{font-size:.875rem}.nets input{margin-top:4px;padding:10px}
 .txt{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px}.note{background:var(--tint);border-radius:8px;padding:12px}
@@ -122,7 +122,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--rain);margin:0}
 const BANCO="https://script.google.com/macros/s/AKfycbxOdiAUbou8ypzx8D6hTxlkboOm73NDuhpxd1Jrn58_lwiDW7aodZja6WgVRNifi2WCzw/exec";
 /* ---------- Regras: mude os pontos aqui ---------- */
 const PTS={agua:10,comida:4,exCurto:10,exLongo:20,descanso:15,sono:3,tela:[10,5,0],habito:15,mente:5,conexao:5};
-const FORTE=70, DIAS_BONUS=5, BONUS=50, MAX_DESCANSO=2, DIAS_ATRAS=2, MAX_TURMA=15;
+const FORTE=70, DIAS_BONUS=5, BONUS=50, MAX_DESCANSO=2, DIAS_ATRAS=6, MAX_TURMA=15;
 const DESAFIO_SEMANA=25, MAX_SEMANAS=12, MAX_PDF=1048576, MAX_PDFS=3; // extra do desafio = 25 x número de semanas
 const REDE_OK=60, REDE_ATENCAO=120; // minutos de rede social por dia
 const FOOD=["Sem fritura","Sem açúcar refinado: doce, sobremesa ou açúcar no café","Sem refrigerante, suco de caixinha ou energético","Sem ultraprocessado: salgadinho, embutido, miojo ou fast food","Com frutas, verduras ou legumes em 2 refeições ou mais"];
