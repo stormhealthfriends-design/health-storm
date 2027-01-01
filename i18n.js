@@ -272,7 +272,10 @@ Dia anterior|Previous day
 Próximo dia|Next day
 Período anterior|Previous period
 Próximo período|Next period
-Meta de água: 10 copos por dia, igual para todos.|Water goal: 10 glasses a day, the same for everyone.`;
+Meta de água: 10 copos por dia, igual para todos.|Water goal: 10 glasses a day, the same for everyone.
+Na última hora antes de dormir, você ficou sem tela e com a luz ambiente baixa?|In the last hour before bed, did you stay off screens with the lights dimmed?
+SIM|YES
+NÃO|NO`;
 const D=new Map(T.split("\n").map(l=>l.split("|")));
 const M="janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro".split(" "),E="January February March April May June July August September October November December".split(" ");
 const W={domingo:"Sunday",segunda:"Monday","terça":"Tuesday",quarta:"Wednesday",quinta:"Thursday",sexta:"Friday","sábado":"Saturday"};
@@ -305,6 +308,7 @@ const R=[
 [/^Higiene do sono: (\d+) por item, até (\d+)\.$/,"Sleep hygiene: $1 per item, up to $2."],
 [/^Redes sociais: (\d+) até (\d+) min, (\d+) até (\d+) min, 0 acima disso\. WhatsApp não conta\.$/,"Social media: $1 up to $2 min, $3 up to $4 min, 0 above that. WhatsApp doesn't count."],
 [/^Hábito: (\d+), depois que toda a turma aprovar\. O que você marcar antes fica em espera e entra com a aprovação\.$/,"Habit: $1, after the whole group approves. What you check before is held and counts on approval."],
+[/^Higiene do sono: SIM vale (\d+) pontos, NÃO vale 0\.$/,"Sleep hygiene: YES is worth $1 points, NO is worth 0."],
 [/^Mente: (\d+)\. Conexão: (\d+)\.$/,"Mind: $1. Connection: $2."],
 [/^Desafio: (\d+) por semana de duração, só para quem cumprir todas\.$/,"Challenge: $1 per week of length, only for those who complete them all."],
 [/^Bônus: (\d+) na semana com (\d+) dias de (\d+) pontos ou mais\.$/,"Bonus: $1 in a week with $2 days of $3 points or more."],
