@@ -271,7 +271,8 @@ Foto salva|Photo saved
 Dia anterior|Previous day
 Próximo dia|Next day
 Período anterior|Previous period
-Próximo período|Next period`;
+Próximo período|Next period
+Meta de água: 10 copos por dia, igual para todos.|Water goal: 10 glasses a day, the same for everyone.`;
 const D=new Map(T.split("\n").map(l=>l.split("|")));
 const M="janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro".split(" "),E="January February March April May June July August September October November December".split(" ");
 const W={domingo:"Sunday",segunda:"Monday","terça":"Tuesday",quarta:"Wednesday",quinta:"Thursday",sexta:"Friday","sábado":"Saturday"};
