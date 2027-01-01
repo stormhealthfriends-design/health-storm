@@ -202,7 +202,7 @@ const aparelho={
 let snap=null,snapAt=0,code="";try{code=localStorage.getItem("health-storm-codigo")||""}catch(e){}
 /* Senha de cada pessoa (só funciona com a planilha atualizada) */
 let auth=null;try{auth=JSON.parse(localStorage.getItem("health-storm-senha"))}catch(e){}
-let comSenha=false,temSenha=new Set(),tela=null;
+let comSenha=false,temSenha=new Set(),tela=null,aprovados=new Set(),desde={},temConta=false,perfil=null;
 function guardar(a){auth=a;try{a?localStorage.setItem("health-storm-senha",JSON.stringify(a)):localStorage.removeItem("health-storm-senha")}catch(e){}}
 async function ficha(id,senha){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("hs|"+id+"|"+senha));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 async function api(body){
@@ -214,7 +214,7 @@ async function api(body){
 }
 async function fresh(){
   if(snap&&Date.now()-snapAt<5000)return snap;
-  const j=await api({op:"all"});comSenha=!!j.senhas;temSenha=new Set(j.senhas||[]);snap={keys:new Set(j.keys),values:j.values};snapAt=Date.now();return snap;
+  const j=await api({op:"all"});comSenha=!!j.senhas;temSenha=new Set(j.senhas||[]);aprovados=new Set(j.aprovados||[]);desde=j.desde||{};temConta=!!j.conta;snap={keys:new Set(j.keys),values:j.values};snapAt=Date.now();return snap;
 }
 const banco={
   async get(k,s){if(!s)return aparelho.get(k,s);const c=await fresh();
@@ -228,7 +228,7 @@ const banco={
 };
 const store=BANCO?banco:(window.storage||aparelho);
 function askCode(msg){
-  $("#app").innerHTML=`<div class="pad stack">${CAPA}<p>${msg||"Digite o código da turma para entrar."}</p><label class="f">Código da turma<input type="text" id="codigo" autocapitalize="none" autocomplete="off"></label><button class="btn wide" data-a="entrar">Entrar</button></div>`;
+  $("#app").innerHTML=`<div class="pad stack">${CAPA}<p>${msg||"Digite o código da turma para entrar."}</p><label class="f">Código da turma ou seu código pessoal<input type="text" id="codigo" autocapitalize="none" autocomplete="off"></label><button class="btn wide" data-a="entrar">Entrar</button></div>`;
 }
 async function read(k,shared){ // null = ainda não existe; erro = leitura falhou
   try{const r=await store.get(k,shared);return r?JSON.parse(r.value):null}
@@ -260,8 +260,9 @@ async function boot(){
   $("#app").innerHTML='<p class="pad soft">Carregando a turma…</p>';
   try{me=await read("me",false);await load()}
   catch(e){if(e.wrongCode)return askCode("Código não conferiu. Tente de novo.");$("#app").innerHTML='<div class="pad stack"><h2>Não deu para carregar</h2><p>Seus dados não foram alterados. Confira a internet e tente de novo.</p><button class="btn" data-a="boot">Tentar de novo</button></div>';return}
-  tela=null;
-  if(!me||!members[me.id])startDraft(me);
+  tela=null;perfil=null;
+  if(me&&!members[me.id]&&temConta)tela={t:"convite"};
+  else if(!me||!members[me.id])startDraft(me);
   else if(comSenha){
     if(!temSenha.has(me.id))tela={t:"criar",id:me.id};
     else if(!auth||auth.id!==me.id)tela={t:"entrar",id:me.id};
@@ -280,7 +281,7 @@ let cache={};
 function habitState(id){ // vale quando toda a turma aprovou o texto atual
   const h=members[id].habit,need=(closed?closed.ids:Object.keys(members)).filter(x=>x!==id&&members[x]);
   const v=need.map(x=>{const y=(members[x].votes||{})[id];return{id:x,v:y&&y.h===h?y:null}});
-  return{ok:v.length>0&&v.every(x=>x.v&&x.v.ok),missing:v.filter(x=>!x.v).map(x=>x.id),no:v.filter(x=>x.v&&!x.v.ok)};
+  return{ok:aprovados.has(id)||(v.length>0&&v.every(x=>x.v&&x.v.ok)),missing:v.filter(x=>!x.v).map(x=>x.id),no:v.filter(x=>x.v&&!x.v.ok)};
 }
 function restInfo(id,d){ // descanso só vale com exercício em todos os outros dias da semana
   const w=monday(d),L=logs[id]||{},miss=[];let r=0,x=0;
@@ -297,7 +298,7 @@ function parts(id,day){
    ex:d.e==="a"?PTS.exCurto:d.e==="b"?PTS.exLongo:d.e==="r"&&restInfo(id,day).ok?PTS.descanso:0,
    sono:d.so==="s"?PTS.sono:0,tela:v==null?0:PTS.tela[v],h:d.hb&&habitState(id).ok?PTS.habito:0,mente:d.m?PTS.mente:0,conexao:d.c?PTS.conexao:0};
 }
-function score(id,d){const k=id+d;return cache[k]??(cache[k]=Object.values(parts(id,d)).reduce((a,b)=>a+b,0))}
+function score(id,d){const k=id+d;return cache[k]??(cache[k]=desde[id]&&d<desde[id]?0:Object.values(parts(id,d)).reduce((a,b)=>a+b,0))}
 function bonusDays(id){ // o bônus cai no 5º dia forte da semana
   if(cache["b"+id])return cache["b"+id];
   const w={},out=[];for(const d of Object.keys(logs[id]||{}).sort())if(score(id,d)>=FORTE){const k=monday(d);w[k]=(w[k]||0)+1;if(w[k]===DIAS_BONUS)out.push(d)}
@@ -472,7 +473,7 @@ function vRanking(){
   ${top.length?`<div class="podium">${col(top[1],"p2")}${col(top[0],"p1")}${col(top[2],"p3")}</div>`:`<p>Ninguém pontuou neste período ainda. Registre o seu dia e saia na frente.</p>`}
   <div>${rest.map(x=>`<button class="line" data-a="who" data-v="${x.id}"><span class="num" style="width:36px">${x.n?x.pos+"º":"–"}</span>${av(members[x.id],40)}<span class="grow">${esc(members[x.id].name)}</span><strong>${x.n} pts</strong></button>`).join("")}</div>${champs}</div>`;
 }
-const toVote=()=>Object.keys(members).filter(id=>id!==me.id&&!(closed&&!closed.ids.includes(me.id))&&((members[me.id].votes||{})[id]||{}).h!==members[id].habit);
+const toVote=()=>Object.keys(members).filter(id=>id!==me.id&&!aprovados.has(id)&&!(closed&&!closed.ids.includes(me.id))&&((members[me.id].votes||{})[id]||{}).h!==members[id].habit);
 function voteBox(id){const m=members[id],v=(members[me.id].votes||{})[id],cur=v&&v.h===m.habit?v:null;
   return `<div class="vote"><div class="row">${av(m,44)}<div class="grow"><span class="soft small">${esc(m.name)}</span><br><strong>${esc(m.habit)}</strong></div></div>
   ${rejecting===id?`<label class="f" style="margin-top:12px">O que precisa mudar?<input type="text" maxlength="80" id="why" placeholder="Ficou vago, quantas páginas?"></label><div class="opts c2"><button class="btn ghost" data-a="rejno">Cancelar</button><button class="btn" data-a="reject" data-v="${id}">Enviar</button></div>`
@@ -516,6 +517,13 @@ function vWho(){
   <h3>${cap(MES[dt(T).getMonth()])}</h3>${calendar(who,T)}<p class="soft small">Amarelo é dia forte, com ${FORTE} pontos ou mais.</p>
   <h3>Fotos mês a mês</h3>${strip()}${e&&e.length?`<h3>Como se sente</h3>${compare(e)}`:""}</div>`;
 }
+function minhasTurmas(){
+  const P=perfil;
+  return `<h2>Minhas turmas</h2>${P?`<p><strong>Meu código:</strong> <span class="txt">${esc(P.codigo)}</span></p><p class="soft small">Com ele e a sua senha você entra em qualquer aparelho. Não é o código da turma.</p>${P.turmas.map(t=>t.atual?`<p><strong class="txt">${esc(t.nome)}</strong> <span class="soft small">Você está aqui</span></p>`:`<button class="btn ghost wide txt" data-a="trocarTurma" data-v="${esc(t.code)}">${esc(t.nome)}</button>`).join("")}`:'<p class="soft">Carregando…</p>'}
+  <label class="f">Código de outra turma<input type="text" id="nova" autocapitalize="none" autocomplete="off"></label><button class="btn ghost wide" data-a="juntar">Entrar em outra turma</button><p class="soft small">O que você marcar no dia vale em todas as suas turmas.</p>`;
+}
+async function loadPerfil(){try{const j=await api({op:"perfil"});perfil={codigo:j.codigo,turmas:j.turmas}}catch(e){return}if(view==="eu"&&!draft&&!tela&&!who)render()}
+async function mudarTurma(c){code=c;try{localStorage.setItem("health-storm-codigo",c)}catch(e){}snap=null;view="hoje";who=null;chId=null;cd=null;day=today();await boot();scrollTo(0,0)}
 function vEu(){
   const m=members[me.id],E=me.evals||[],W=E.filter(x=>x.weight),T=today();
   return `<div class="pad stack"><div class="row">${av(m,72)}<div><h2>${esc(m.name)}</h2><p class="soft">${total(me.id,range("ano",T))} pontos em ${T.slice(0,4)}</p></div></div>
@@ -529,6 +537,7 @@ function vEu(){
   <label class="check"><input type="checkbox" data-c="share" ${me.share?"checked":""}><span>Mostrar minhas notas de 0 a 10 para a turma. Peso e textos nunca aparecem.</span></label>
   <h2>Minhas metas</h2>${goals(m)}<button class="btn wide" data-a="goals">Salvar metas</button>
   ${comSenha?`<h2>Minha senha</h2>${campo("velha","Senha atual")}${campo("s1","Senha nova",1)}${campo("s2","Repita a senha nova",1)}<button class="btn ghost wide" data-a="trocar">Trocar senha</button><button class="btn ghost wide" data-a="sair">Sair deste aparelho</button>`:""}
+  ${comSenha?minhasTurmas():""}
   <h2>Apagar</h2>${delAsk?`<p>Isso apaga seu perfil, pontos, fotos e avaliações. Não dá para desfazer.</p><button class="btn danger wide" data-a="del2">Apagar tudo</button><button class="btn ghost wide" data-a="delno">Cancelar</button>`:`<button class="btn danger wide" data-a="del">Apagar meus dados</button>`}</div>`;
 }
 const goals=m=>`<p>Meta de água: 10 copos por dia, igual para todos.</p>
@@ -538,6 +547,8 @@ const goals=m=>`<p>Meta de água: 10 copos por dia, igual para todos.</p>
 /* ---------- Senha ---------- */
 const campo=(id,t,novo)=>`<label class="f">${t}<input type="password" id="${id}" maxlength="40" autocomplete="${novo?"new-password":"current-password"}"></label>`;
 function vTela(){
+  if(tela.t==="convite")return `<div class="pad stack">${CAPA}<h2>Você já tem conta</h2><p>Quer entrar também nesta turma? Seu dia passa a contar aqui a partir de hoje.</p><button class="btn wide" data-a="juntar">Entrar nesta turma</button></div>`;
+  if(tela.t==="codigo")return `<div class="pad stack">${CAPA}<h2>Oi, ${esc(tela.nome)}</h2><p>Digite a sua senha.</p>${campo("s1","Senha")}<button class="btn wide" data-a="logarCodigo">Entrar</button></div>`;
   if(tela.t==="lista")return `<div class="pad stack"><h2>Quem é você?</h2>${Object.keys(members).filter(id=>temSenha.has(id)).map(id=>`<button class="btn ghost wide" data-a="sou" data-v="${esc(id)}">${esc(members[id].name)}</button>`).join("")||"<p>Ninguém criou senha ainda.</p>"}<button class="btn wide" data-a="novo">Criar um perfil novo</button></div>`;
   const n=esc((members[tela.id]||{}).name);
   if(tela.t==="criar")return `<div class="pad stack">${CAPA}<h2>Crie sua senha, ${n}</h2><p>Só quem tiver essa senha consegue entrar e mexer no seu perfil. Use pelo menos 6 caracteres.</p>${campo("s1","Senha",1)}${campo("s2","Repita a senha",1)}<button class="btn wide" data-a="criar">Salvar senha</button></div>`;
@@ -633,7 +644,20 @@ function edit(fn){
 }
 const flip=(a,i)=>{a[i]=a[i]?0:1};
 const act={
-  entrar(){code=$("#codigo").value.trim();if(!code)return toast("Digite o código da turma.");try{localStorage.setItem("health-storm-codigo",code)}catch(e){}snap=null;boot()},
+  async juntar(){const nova=$("#nova")?$("#nova").value.trim():code;if(!nova)return toast("Digite o código da turma.");
+    if(pending.size)await flush();if(pending.size)return toast("Ainda há dados sem salvar. Tente de novo em instantes.");
+    try{await api({op:"entrarTurma",nova});await mudarTurma(nova);toast("Você entrou na turma")}catch(e){toast(e.message==="codigo"?"Código não conferiu. Tente de novo.":e.message==="cheia"?"Essa turma está cheia.":e.message==="senha"?"Senha não conferiu.":"Sem conexão. Tente de novo.")}},
+  async trocarTurma(v){if(pending.size)await flush();if(pending.size)return toast("Ainda há dados sem salvar. Tente de novo em instantes.");await mudarTurma(v)},
+  async logarCodigo(){const id=tela.id,pessoal=tela.pessoal;
+    try{const token=await ficha(id,$("#s1").value);const j=await api({op:"entrar",pessoal,token});guardar({id,token});code=j.code;try{localStorage.setItem("health-storm-codigo",code)}catch(e){}
+      if(!me||me.id!==id){await guardarMeu();let meu=await read("me-"+id,false);
+        if(!meu){const a=await read("assess:"+id,true);meu={id,share:!!a,evals:(a||[]).map(x=>({...x,weight:null,text:""}))}}
+        await write("me",meu,false)}
+      draft=null;tela=null;await mudarTurma(code)}
+    catch(e){toast(e.message==="senha"?"Senha não conferiu.":"Sem conexão. Tente de novo.")}},
+  async entrar(){const v=$("#codigo").value.trim();
+    if(/^hs-[a-z0-9]{6}$/i.test(v)){try{const j=await api({op:"quem",pessoal:v});tela={t:"codigo",id:j.id,nome:j.nome,pessoal:v};draft=null;render()}catch(e){toast(e.message==="codigo"?"Código não conferiu. Tente de novo.":"Sem conexão. Tente de novo.")}return}
+    code=v;if(!code)return toast("Digite o código da turma.");try{localStorage.setItem("health-storm-codigo",code)}catch(e){}snap=null;boot()},
   boot,refresh:()=>refresh(true),verrank(){act.tab("ranking")},
   async bio(){try{await saveMember({bio:$("#bio").value.trim()});render();toast("Bio salva")}catch(e){toast("A bio não foi salva. Tente de novo.")}},
   async criar(){const a=$("#s1").value;if(!senhaNova(a,$("#s2").value))return;
@@ -652,7 +676,7 @@ const act={
   async sair(){if(pending.size)await flush();if(pending.size)return toast("Ainda há dados sem salvar. Tente de novo em instantes.");guardar(null);tela={t:"entrar",id:me.id};draft=null;view="hoje";render();scrollTo(0,0)},
   async trocar(){const a=$("#s1").value;if(!senhaNova(a,$("#s2").value))return;
     try{const token=await ficha(me.id,a);await api({op:"senha",id:me.id,token,old:await ficha(me.id,$("#velha").value)});guardar({id:me.id,token});render();toast("Senha trocada")}catch(e){toast(e.message==="senha"?"A senha atual não conferiu.":"Não salvou. Tente de novo.")}},
-  tab(v){if(cd&&v==='desafios')return;view=v;who=null;chId=null;chDel=false;delAsk=closing=false;rejecting=null;if(v==="hoje")day=today();render();scrollTo(0,0);if(v==="eu")loadPhotos(me.id);else if(v!=="hoje")refresh()},
+  tab(v){if(cd&&v==='desafios')return;view=v;who=null;chId=null;chDel=false;delAsk=closing=false;rejecting=null;if(v==="hoje")day=today();render();scrollTo(0,0);if(v==="eu"){loadPhotos(me.id);if(comSenha)loadPerfil()}else if(v!=="hoje")refresh()},
   day(v){day=add(day,+v);render()},
   w(v){edit(d=>{d.w=d.w===+v?+v-1:+v})}, f(v){edit(d=>flip(d.f,+v))}, hb(){edit(d=>flip(d,"hb"))},
   e(v){edit(d=>{d.e=d.e===v?"":v})}, so(v){edit(d=>{d.so=d.so===v?"":v})},
