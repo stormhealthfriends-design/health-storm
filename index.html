@@ -159,7 +159,7 @@ nav button[aria-current=page]{color:var(--rain)}
 /* ---------- Banco da turma: endereço do app da web da planilha (termina em /exec) ---------- */
 const BANCO="https://script.google.com/macros/s/AKfycbxOdiAUbou8ypzx8D6hTxlkboOm73NDuhpxd1Jrn58_lwiDW7aodZja6WgVRNifi2WCzw/exec";
 /* ---------- Regras: mude os pontos aqui ---------- */
-const PTS={agua:10,comida:4,exCurto:10,exLongo:20,descanso:15,sono:3,tela:[10,5,0],habito:15,mente:5,conexao:5};
+const PTS={agua:10,comida:4,exCurto:10,exLongo:20,descanso:15,sono:15,tela:[10,5,0],habito:15,mente:5,conexao:5};
 const FORTE=70, DIAS_BONUS=5, BONUS=50, MAX_DESCANSO=2, DIAS_ATRAS=6, MAX_TURMA=15;
 const DESAFIO_SEMANA=25, MAX_SEMANAS=12, MAX_PDF=1048576, MAX_PDFS=3; // extra do desafio = 25 x número de semanas
 const REDE_OK=60, REDE_ATENCAO=120; // minutos de rede social por dia
@@ -295,7 +295,7 @@ function parts(id,day){
   const v=verdict(social(d));
   return{agua:Math.round(PTS.agua*Math.min(1,(d.w||0)/10)),comida:sum(d.f)*PTS.comida,
    ex:d.e==="a"?PTS.exCurto:d.e==="b"?PTS.exLongo:d.e==="r"&&restInfo(id,day).ok?PTS.descanso:0,
-   sono:sum(d.s)*PTS.sono,tela:v==null?0:PTS.tela[v],h:d.hb&&habitState(id).ok?PTS.habito:0,mente:d.m?PTS.mente:0,conexao:d.c?PTS.conexao:0};
+   sono:d.so==="s"?PTS.sono:0,tela:v==null?0:PTS.tela[v],h:d.hb&&habitState(id).ok?PTS.habito:0,mente:d.m?PTS.mente:0,conexao:d.c?PTS.conexao:0};
 }
 function score(id,d){const k=id+d;return cache[k]??(cache[k]=Object.values(parts(id,d)).reduce((a,b)=>a+b,0))}
 function bonusDays(id){ // o bônus cai no 5º dia forte da semana
@@ -440,7 +440,7 @@ function sky(){
    <div class="row" style="margin-top:8px"><div class="anel" style="--p:${Math.min(n,100)}"><div><div class="num score">${n} <small>de 100</small></div></div></div>
    <div class="grow"><strong class="small">${msg}</strong><div class="barra"><i style="width:${Math.min(100,strong/DIAS_BONUS*100)}%"></i></div>
    <p class="small soft">${strong>=DIAS_BONUS?`Bônus da semana garantido: +${BONUS} pontos.`:`${strong} de ${DIAS_BONUS} dias fortes nesta semana. Com ${DIAS_BONUS}, você ganha +${BONUS}.`}</p></div></div></div>
-   <div class="blocos">${bloco("treino","Treino",p.ex>0,"pendente")}${bloco("comida","Alimentação",p.comida===PTS.comida*FOOD.length,(d.f||[]).filter(Boolean).length+" de "+FOOD.length)}${bloco("agua","Hidratação",p.agua===PTS.agua,(d.w||0)+" copos")}${bloco("sono","Sono",p.sono===PTS.sono*SLEEP.length,(d.s||[]).filter(Boolean).length+" de "+SLEEP.length)}</div>
+   <div class="blocos">${bloco("treino","Treino",p.ex>0,"pendente")}${bloco("comida","Alimentação",p.comida===PTS.comida*FOOD.length,(d.f||[]).filter(Boolean).length+" de "+FOOD.length)}${bloco("agua","Hidratação",p.agua===PTS.agua,(d.w||0)+" copos")}${bloco("sono","Sono",p.sono===PTS.sono,d.so==="s"?"SIM":d.so==="n"?"NÃO":"pendente")}</div>
    <div class="cartao"><div class="between"><h3>Ranking da semana</h3><button class="link" data-a="verrank">Ver tudo ›</button></div>
    ${top.map(x=>`<div class="pos ${x.id===me.id?"eu":""}"><strong>${x.n?x.pos+"º":"–"}</strong>${av(members[x.id],32)}<span class="grow">${esc(members[x.id].name)}</span><strong>${x.n} pts</strong></div>`).join("")}</div></header>`;
 }
@@ -453,7 +453,7 @@ function vHoje(){
   ${task("Água",`${d.w||0} de ${g} copos`,p.agua,PTS.agua,`<div class="glasses">${gl}</div>`)}
   ${task("Alimentação",p.comida===PTS.comida*FOOD.length?"<strong>Dia saudável!</strong> Você cumpriu os 5 critérios.":`Cada critério vale ${PTS.comida}. Com os 5, o dia é saudável.`,p.comida,PTS.comida*FOOD.length,`<div class="opts">${FOOD.map((x,i)=>opt("f",i,(d.f||[])[i],x)).join("")}</div>`)}
   ${task("Exercício físico",ri?restMsg():"Mais de 30 minutos não vale mais pontos.",p.ex,PTS.exLongo,`<div class="opts c2">${opt("e","a",d.e==="a","10 a 29 min")}${opt("e","b",d.e==="b","30 min ou mais")}${opt("e","r",d.e==="r","Descanso planejado: só vale com exercício em todos os outros dias",rest>=MAX_DESCANSO&&d.e!=="r")}</div>`,ri&&!ri.ok&&!ri.lost?PTS.descanso:0)}
-  ${task("Higiene do sono",`Na última hora antes de dormir, na noite que terminou neste dia. Cada item vale ${PTS.sono}.`,p.sono,PTS.sono*SLEEP.length,`<div class="opts">${SLEEP.map((x,i)=>opt("s",i,(d.s||[])[i],x)).join("")}</div>`)}
+  ${task("Higiene do sono","Na última hora antes de dormir, você ficou sem tela e com a luz ambiente baixa?",p.sono,PTS.sono,`<div class="opts c2">${opt("so","s",d.so==="s","SIM")}${opt("so","n",d.so==="n","NÃO")}</div>`)}
   ${task("Redes sociais",`Copie os minutos do dia em Tempo de Uso (iPhone) ou Bem-estar Digital (Android).`,p.tela,PTS.tela[0],`<div class="nets">${NETS.map(([k,t])=>`<label>${t}<input type="number" inputmode="numeric" min="0" max="1440" placeholder="min" data-r="${k}" value="${(d.r||{})[k]??""}"></label>`).join("")}</div><p id="telaMsg" style="margin-top:10px">${telaMsg(d)}</p>${window.storage&&!BANCO?`<label class="pick" style="text-align:left"><input type="file" accept="image/*" data-f="shot" ${reading?"disabled":""}><span class="lbl">${reading?"Lendo o print…":"Preencher com um print"}</span></label>`:""}`,0,"telaPts")}
   ${task("Meu hábito",habitMsg(me.id),p.h,PTS.habito,`<div class="opts">${opt("hb",1,d.hb,esc(M.habit))}</div>`,d.hb&&!p.h?PTS.habito:0)}
   ${task("Mente","",p.mente,PTS.mente,`<div class="opts">${opt("m",1,d.m,"Fiz uma pausa de 5 minutos: respirar, meditar, rezar ou silenciar")}</div>`)}
@@ -482,7 +482,7 @@ function rules(){return `<details><summary>Regras e pontos</summary><ul>
   <li>Alimentação: ${PTS.comida} por critério, até ${PTS.comida*FOOD.length}.</li>
   <li>Exercício: ${PTS.exCurto} de 10 a 29 min, ${PTS.exLongo} com 30 min ou mais.</li>
   <li>Descanso planejado: ${PTS.descanso}, até ${MAX_DESCANSO} por semana, só se todos os outros dias da semana tiverem exercício.</li>
-  <li>Higiene do sono: ${PTS.sono} por item, até ${PTS.sono*SLEEP.length}.</li>
+  <li>Higiene do sono: SIM vale ${PTS.sono} pontos, NÃO vale 0.</li>
   <li>Redes sociais: ${PTS.tela[0]} até ${REDE_OK} min, ${PTS.tela[1]} até ${REDE_ATENCAO} min, 0 acima disso. WhatsApp não conta.</li>
   <li>Hábito: ${PTS.habito}, depois que toda a turma aprovar. O que você marcar antes fica em espera e entra com a aprovação.</li>
   <li>Mente: ${PTS.mente}. Conexão: ${PTS.conexao}.</li>
@@ -655,7 +655,7 @@ const act={
   tab(v){if(cd&&v==='desafios')return;view=v;who=null;chId=null;chDel=false;delAsk=closing=false;rejecting=null;if(v==="hoje")day=today();render();scrollTo(0,0);if(v==="eu")loadPhotos(me.id);else if(v!=="hoje")refresh()},
   day(v){day=add(day,+v);render()},
   w(v){edit(d=>{d.w=d.w===+v?+v-1:+v})}, f(v){edit(d=>flip(d.f,+v))}, hb(){edit(d=>flip(d,"hb"))},
-  e(v){edit(d=>{d.e=d.e===v?"":v})}, s(v){edit(d=>flip(d.s,+v))},
+  e(v){edit(d=>{d.e=d.e===v?"":v})}, so(v){edit(d=>{d.so=d.so===v?"":v})},
   m(){edit(d=>flip(d,"m"))}, c(){edit(d=>flip(d,"c"))},
   per(v){per=v;ref=today();render()},
   ref(v){const n=+v;if(per==="semana")ref=add(ref,7*n);else{const d=dt(ref);ref=iso(per==="mes"?new Date(d.getFullYear(),d.getMonth()+n,1):new Date(d.getFullYear()+n,0,1))}render()},
