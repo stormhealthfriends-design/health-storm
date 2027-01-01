@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Health Storm</title>
+<meta name="theme-color" content="#0B0F14">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,500;0,700;1,800&display=swap">
 <style>
 :root{
   color-scheme:light;
@@ -111,6 +113,37 @@ input[type=range]{width:100%;height:44px;accent-color:var(--rain);margin:0}
 #toast{position:fixed;left:16px;right:16px;bottom:84px;max-width:528px;margin:auto;background:var(--ink);color:var(--ground);padding:14px 16px;border-radius:10px;font-weight:600;z-index:9}
 #toast[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* ---------- Identidade visual Health Storm ---------- */
+:root{color-scheme:dark;--ground:#0B0F14;--surface:#141A21;--ink:#FFFFFF;--soft:#A7B0BA;--line:#2A333D;--rain:#A6FF00;--on-rain:#0B0F14;--bolt:#A6FF00;--on-bolt:#0B0F14;--tint:#222B35;--bad:#FF7A70;
+ --display:Montserrat,"Segoe UI",Roboto,sans-serif;--body:Montserrat,"Segoe UI",Roboto,sans-serif}
+body{font-weight:500}
+.cal .d.a{background:#4E7A0C;color:#fff}.cal .d.b{background:#A6FF00;color:#0B0F14}
+.btn{border-radius:14px}
+.logo{display:block;width:100%;height:auto}
+.marca{font-style:italic;font-weight:800;line-height:.95;text-transform:uppercase}.marca b{display:block;color:var(--rain)}
+.capa{text-align:center}.capa .logo{max-width:260px;margin:0 auto}.capa .marca{font-size:1.9rem}.capa .marca b{display:inline}
+.capa p{color:var(--soft);font-size:.75rem;letter-spacing:.25em;margin-top:10px}
+.topo{display:flex;align-items:center;justify-content:center;gap:10px;padding:14px 16px 4px}.topo .logo{width:84px}.topo .marca{font-size:1.05rem}
+.sky,.sky.l0,.sky.l1,.sky.l2,.sky.l3{background:none;color:var(--ink);padding:12px 16px 4px;border-radius:0}
+.cartao{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;margin-top:12px}
+.chip{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:6px 10px;text-align:center;font-size:.75rem;color:var(--soft)}.chip strong{display:block;color:var(--rain);font-size:1rem}
+.anel{--p:0;width:130px;height:130px;flex:none;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--rain) calc(var(--p)*1%),var(--tint) 0)}
+.anel>div{width:108px;height:108px;border-radius:50%;background:var(--surface);display:grid;place-content:center;text-align:center}
+.sky .score{font-size:2.6rem;margin:0;font-style:italic}.sky .score small{display:block;font-size:.75rem;font-style:normal;color:var(--soft)}
+.sky.l3 .anel{box-shadow:0 0 28px rgba(166,255,0,.55)}.flash .anel{animation:flash .7s ease-out}
+.barra{height:8px;border-radius:4px;background:var(--tint);margin:8px 0}.barra i{display:block;height:100%;border-radius:4px;background:var(--rain)}
+.blocos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.bloco{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 2px;text-align:center;font-size:.68rem;font-weight:700}
+.bloco svg{display:block;margin:0 auto 4px;width:26px;height:26px;color:var(--rain)}
+.bloco span{display:block;margin-top:4px;color:var(--soft)}.bloco.ok{border-color:var(--rain)}.bloco.ok span{color:var(--rain)}
+.pos{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;margin-top:6px;background:var(--ground)}.pos.eu{border:1px solid var(--rain)}
+.link{border:0;background:transparent;color:var(--rain);font-weight:700;min-height:44px}
+.task{margin:12px 16px;border:1px solid var(--line);border-radius:18px;background:var(--surface);padding:16px}
+.opt,.glass{background:var(--ground)}.opt{border-radius:12px}.glass[aria-pressed=true]{background:var(--rain)}
+.task h3{font-style:italic;font-weight:800;text-transform:uppercase}
+h2{font-style:italic;font-weight:800;font-size:1.45rem}
+nav{background:#10151B}nav button{border-top:0;font-size:.68rem}nav button svg{display:block;margin:0 auto 3px;width:23px;height:23px}
+nav button[aria-current=page]{color:var(--rain)}
 </style>
 </head>
 <body>
@@ -190,7 +223,7 @@ const banco={
 };
 const store=BANCO?banco:(window.storage||aparelho);
 function askCode(msg){
-  $("#app").innerHTML=`<div class="pad stack"><h2>Health Storm</h2><p>${msg||"Digite o código da turma para entrar."}</p><label class="f">Código da turma<input type="text" id="codigo" autocapitalize="none" autocomplete="off"></label><button class="btn wide" data-a="entrar">Entrar</button></div>`;
+  $("#app").innerHTML=`<div class="pad stack">${CAPA}<p>${msg||"Digite o código da turma para entrar."}</p><label class="f">Código da turma<input type="text" id="codigo" autocapitalize="none" autocomplete="off"></label><button class="btn wide" data-a="entrar">Entrar</button></div>`;
 }
 async function read(k,shared){ // null = ainda não existe; erro = leitura falhou
   try{const r=await store.get(k,shared);return r?JSON.parse(r.value):null}
@@ -361,6 +394,11 @@ async function flush(){
 document.addEventListener("visibilitychange",()=>{if(document.hidden){if(pending.size)flush()}else if(me&&!draft&&!tela)refresh()});
 
 /* ---------- Pedaços de tela ---------- */
+const LOGO='<svg class="logo" viewBox="0 0 765 430" role="img" aria-label="Health Storm"><path fill="#fff" d="M501,96 413,96 407,99 356,192 252,192 303,96 231,96 225,99 90,344 163,343 172,339 222,249 325,249 277,343 339,343 367,339 371,336 403,276 371,275 369,270 441,150 463,129 489,115Z"/><path fill="#A6FF00" d="M7,354 12,371 26,381 47,389 72,393 121,394 151,392 272,375 197,383 125,385 80,379 53,368 41,357 36,348 36,325 44,307 54,293 87,260 58,282 30,310 13,335ZM701,66 497,135 477,145 458,161 406,245 405,253 511,253 512,255 412,356 361,412 371,411 611,262 629,249 643,235 655,214 654,203 644,196 588,195 522,200 520,198ZM471,51 475,52 515,41 564,32 613,28 669,32 694,39 709,46 719,53 733,69 738,81 740,96 738,112 731,132 705,173 722,156 742,128 753,106 759,83 755,58 741,41 715,28 680,21 627,20 580,25 532,34Z"/></svg>';
+const MARCA=`<div class="marca">Health <b>Storm</b></div>`;
+const CAPA=`<div class="capa">${LOGO}${MARCA}<p>SAÚDE • DESAFIO • EVOLUÇÃO</p></div>`;
+const ico=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const IC={hoje:"M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",desafios:"M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 4 3 4M17 6h3c0 3-1 4-3 4",turma:"M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 4a4 4 0 0 1 0 7M22 21v-2a5 5 0 0 0-4-5",ranking:"M5 21v-7M12 21V4M19 21V10",eu:"M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM4 22a8 8 0 0 1 16 0",treino:"M3 9v6M7 6v12M17 6v12M21 9v6M7 12h10",comida:"M12 7c-3-3-8-1-8 5 0 5 4 10 8 8 4 2 8-3 8-8 0-6-5-8-8-5zM12 7c0-3 2-5 4-5",agua:"M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z",sono:"M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z"};
 const okPhoto=s=>typeof s==="string"&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s);
 function av(m,s){return okPhoto(m.photo)?`<img class="av" alt="" src="${m.photo}" style="width:${s}px;height:${s}px">`:`<span class="av" aria-hidden="true" style="width:${s}px;height:${s}px;font-size:${s*.45}px">${esc((m.name||"?")[0].toUpperCase())}</span>`}
 function weather(n){
@@ -377,7 +415,7 @@ const task=(t,sub,p,max,body,wait,id)=>`<section class="task"><div class="betwee
 function telaMsg(d){const n=social(d),v=verdict(n);return n==null?"Digite 0 se não usou nada.":`<strong>${["Saudável","Atenção","Passou do ponto"][v]}:</strong> ${Math.floor(n/60)?Math.floor(n/60)+"h ":""}${n%60}min de rede social.`}
 function habitMsg(id){const s=habitState(id),nm=l=>l.map(x=>esc(members[x].name)).join(", ");
   if(s.ok)return"Aprovado pela turma";
-  if(s.no.length)return"Não aprovado por "+s.no.map(x=>esc(members[x.id].name)+(x.v.why?`: “${esc(x.v.why)}”`:"")).join("; ")+(id===me.id?". Troque o hábito na aba Eu.":"");
+  if(s.no.length)return"Não aprovado por "+s.no.map(x=>esc(members[x.id].name)+(x.v.why?`: “${esc(x.v.why)}”`:"")).join("; ")+(id===me.id?". Troque o hábito na aba Perfil.":"");
   return s.missing.length?`Falta o voto de ${nm(s.missing)}`:"Esperando mais gente entrar para votar"}
 function restMsg(){const i=restInfo(me.id,day);return i.ok?"Descanso conquistado: a semana está completa.":i.lost?`Sem pontos: faltou exercício na ${SEM[dt(i.lost).getDay()]}.`.replace("na s\u00e1bado","no sábado").replace("na domingo","no domingo"):`Os ${PTS.descanso} pontos entram quando você completar os outros dias da semana: ${i.x} de ${i.need}.`}
 function sky(){
@@ -385,12 +423,21 @@ function sky(){
   const wk=monday(day),strong=[0,1,2,3,4,5,6].filter(i=>score(me.id,add(wk,i))>=FORTE).length;
   const nm=day===T?"Hoje":day===add(T,-1)?"Ontem":cap(SEM[dt(day).getDay()]);
   const msg=n>=100?"Tempestade completa. Dia perfeito!":n>=FORTE?"Dia forte! O raio é seu.":n?`Faltam ${FORTE-n} pontos para o raio.`:"Céu limpo. Marque o primeiro hábito do dia.";
-  return `<header class="sky l${lv}" id="sky">${weather(n)}
-   <div class="between"><button class="iconbtn" data-a="day" data-v="-1" aria-label="Dia anterior" ${day<=add(T,-DIAS_ATRAS)?"disabled":""}>‹</button>
-   <div style="text-align:center"><strong>${nm}</strong><div class="small">${br(day)}</div></div>
+  const M=members[me.id],d=(logs[me.id]||{})[day]||{},p=parts(me.id,day);
+  let seq=0,k=score(me.id,T)>=FORTE?T:add(T,-1);while(seq<366&&score(me.id,k)>=FORTE){seq++;k=add(k,-1)}
+  const bloco=(i,t,ok,txt)=>`<div class="bloco ${ok?"ok":""}">${ico(IC[i])}${t}<span>${ok?"✓":txt}</span></div>`;
+  const top=ranking(range("semana",T)).slice(0,3);
+  return `<div class="topo">${LOGO}${MARCA}</div><header class="sky l${lv}" id="sky">
+   <div class="row">${av(M,52)}<div class="grow"><h2>Olá, ${esc(M.name)}!</h2><p class="soft small">Pronto para evoluir hoje?</p></div><div class="chip"><strong>${seq} ${seq===1?"dia":"dias"}</strong>Sequência</div></div>
+   <div class="cartao"><div class="between"><button class="iconbtn" data-a="day" data-v="-1" aria-label="Dia anterior" ${day<=add(T,-DIAS_ATRAS)?"disabled":""}>‹</button>
+   <div style="text-align:center"><strong>${nm}</strong><div class="small soft">${br(day)}</div></div>
    <button class="iconbtn" data-a="day" data-v="1" aria-label="Próximo dia" ${day>=T?"disabled":""}>›</button></div>
-   <div class="num score">${n} <small>de 100</small></div><p><strong>${msg}</strong></p>
-   <p class="small" style="margin-top:6px">${strong>=DIAS_BONUS?`Bônus da semana garantido: +${BONUS} pontos.`:`${strong} de ${DIAS_BONUS} dias fortes nesta semana. Com ${DIAS_BONUS}, você ganha +${BONUS}.`}</p></header>`;
+   <div class="row" style="margin-top:8px"><div class="anel" style="--p:${Math.min(n,100)}"><div><div class="num score">${n} <small>de 100</small></div></div></div>
+   <div class="grow"><strong class="small">${msg}</strong><div class="barra"><i style="width:${Math.min(100,strong/DIAS_BONUS*100)}%"></i></div>
+   <p class="small soft">${strong>=DIAS_BONUS?`Bônus da semana garantido: +${BONUS} pontos.`:`${strong} de ${DIAS_BONUS} dias fortes nesta semana. Com ${DIAS_BONUS}, você ganha +${BONUS}.`}</p></div></div></div>
+   <div class="blocos">${bloco("treino","Treino",p.ex>0,"pendente")}${bloco("comida","Alimentação",p.comida===PTS.comida*FOOD.length,(d.f||[]).filter(Boolean).length+" de "+FOOD.length)}${bloco("agua","Hidratação",p.agua===PTS.agua,(d.w||0)+" copos")}${bloco("sono","Sono",p.sono===PTS.sono*SLEEP.length,(d.s||[]).filter(Boolean).length+" de "+SLEEP.length)}</div>
+   <div class="cartao"><div class="between"><h3>Ranking da semana</h3><button class="link" data-a="verrank">Ver tudo ›</button></div>
+   ${top.map(x=>`<div class="pos ${x.id===me.id?"eu":""}"><strong>${x.n?x.pos+"º":"–"}</strong>${av(members[x.id],32)}<span class="grow">${esc(members[x.id].name)}</span><strong>${x.n} pts</strong></div>`).join("")}</div></header>`;
 }
 function vHoje(){
   const M=members[me.id],d=(logs[me.id]||{})[day]||{g:M.glasses,f:[],s:[],r:{}},p=parts(me.id,day),g=d.g||8,wk=monday(day);
@@ -488,8 +535,8 @@ const campo=(id,t,novo)=>`<label class="f">${t}<input type="password" id="${id}"
 function vTela(){
   if(tela.t==="lista")return `<div class="pad stack"><h2>Quem é você?</h2>${Object.keys(members).filter(id=>temSenha.has(id)).map(id=>`<button class="btn ghost wide" data-a="sou" data-v="${esc(id)}">${esc(members[id].name)}</button>`).join("")||"<p>Ninguém criou senha ainda.</p>"}<button class="btn wide" data-a="novo">Criar um perfil novo</button></div>`;
   const n=esc((members[tela.id]||{}).name);
-  if(tela.t==="criar")return `<div class="pad stack"><h2>Crie sua senha, ${n}</h2><p>Só quem tiver essa senha consegue entrar e mexer no seu perfil. Use pelo menos 6 caracteres.</p>${campo("s1","Senha",1)}${campo("s2","Repita a senha",1)}<button class="btn wide" data-a="criar">Salvar senha</button></div>`;
-  return `<div class="pad stack"><h2>Oi, ${n}</h2><p>Digite a sua senha.</p>${campo("s1","Senha")}<button class="btn wide" data-a="logar">Entrar</button><button class="btn ghost wide" data-a="outro">Não sou ${n}</button></div>`;
+  if(tela.t==="criar")return `<div class="pad stack">${CAPA}<h2>Crie sua senha, ${n}</h2><p>Só quem tiver essa senha consegue entrar e mexer no seu perfil. Use pelo menos 6 caracteres.</p>${campo("s1","Senha",1)}${campo("s2","Repita a senha",1)}<button class="btn wide" data-a="criar">Salvar senha</button></div>`;
+  return `<div class="pad stack">${CAPA}<h2>Oi, ${n}</h2><p>Digite a sua senha.</p>${campo("s1","Senha")}<button class="btn wide" data-a="logar">Entrar</button><button class="btn ghost wide" data-a="outro">Não sou ${n}</button></div>`;
 }
 function senhaNova(a,b){if(a.length<6){toast("A senha precisa de pelo menos 6 caracteres.");return false}if(a!==b){toast("As duas senhas não estão iguais.");return false}return true}
 // peso e textos de cada perfil continuam guardados neste aparelho ao trocar de pessoa
@@ -502,7 +549,7 @@ function startDraft(old,again){
 }
 function vDraft(){
   const D=draft,first=D.again?1:0,last=D.again?4:5,pc=(step-first+1)/(last-first+1)*100;let b="";
-  if(step===0)b=`<h2 style="font-size:2.6rem">Health Storm</h2><p>Um ano cuidando da saúde com a turma. Primeiro, quem é você?</p>
+  if(step===0)b=`${CAPA}<p>Um ano cuidando da saúde com a turma. Primeiro, quem é você?</p>
    <label class="pick"><input type="file" accept="image/*" data-f="profile">${av({name:D.name||"+",photo:D.photo},128)}<br><span class="lbl">${D.photo?"Trocar foto":"Colocar foto do rosto"}</span></label>
    <label class="f">Nome<input type="text" maxlength="24" autocomplete="given-name" data-d="name" value="${esc(D.name)}"></label>
    <label class="f">Sua bio, se quiser<textarea rows="3" maxlength="160" data-d="bio" placeholder="Quem é você em poucas palavras">${esc(D.bio)}</textarea></label>
@@ -571,7 +618,7 @@ function render(){
   if(tela){$("#app").innerHTML=banner+vTela();return}
   if(draft){$("#app").innerHTML=banner+vDraft();return}
   const v=who?vWho():{desafios:()=>cd?vChForm():chId?vChal():vChals(),hoje:vHoje,ranking:vRanking,turma:vTurma,eu:vEu}[view]();
-  $("#app").innerHTML=banner+`<main>${v}</main><nav aria-label="Principal"><div>${[["hoje","Hoje"],["ranking","Ranking"],["desafios","Desafios"],["turma","Turma"],["eu","Eu"]].map(([k,t])=>`<button data-a="tab" data-v="${k}" ${view===k?'aria-current="page"':""}>${t}${k==="turma"&&toVote().length?` <span class="badge" aria-label="${toVote().length} votos pendentes">${toVote().length}</span>`:""}</button>`).join("")}</div></nav>`;
+  $("#app").innerHTML=banner+`<main>${v}</main><nav aria-label="Principal"><div>${[["hoje","Início"],["desafios","Desafios"],["turma","Turma"],["ranking","Ranking"],["eu","Perfil"]].map(([k,t])=>`<button data-a="tab" data-v="${k}" ${view===k?'aria-current="page"':""}>${ico(IC[k])}${t}${k==="turma"&&toVote().length?` <span class="badge" aria-label="${toVote().length} votos pendentes">${toVote().length}</span>`:""}</button>`).join("")}</div></nav>`;
   if(sel){const n=$(sel);if(n)n.focus({preventScroll:true})}
 }
 function edit(fn){
@@ -582,7 +629,7 @@ function edit(fn){
 const flip=(a,i)=>{a[i]=a[i]?0:1};
 const act={
   entrar(){code=$("#codigo").value.trim();if(!code)return toast("Digite o código da turma.");try{localStorage.setItem("health-storm-codigo",code)}catch(e){}snap=null;boot()},
-  boot,refresh:()=>refresh(true),
+  boot,refresh:()=>refresh(true),verrank(){act.tab("ranking")},
   async bio(){try{await saveMember({bio:$("#bio").value.trim()});render();toast("Bio salva")}catch(e){toast("A bio não foi salva. Tente de novo.")}},
   async criar(){const a=$("#s1").value;if(!senhaNova(a,$("#s2").value))return;
     try{const token=await ficha(tela.id,a);await api({op:"senha",id:tela.id,token});guardar({id:tela.id,token});temSenha.add(tela.id);if(snap)snap=null;tela=null;render();toast("Senha criada")}catch(e){toast("A senha não foi salva. Tente de novo.")}},
