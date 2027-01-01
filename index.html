@@ -65,7 +65,7 @@ label.f{display:block;font-weight:700} label.f>input,label.f>select,label.f>text
 .opts.c3 .opt{text-align:center;padding:8px 4px}
 .opt[aria-pressed=true]{background:var(--rain);border-color:var(--rain);color:var(--on-rain);font-weight:700}
 .opt:disabled{opacity:.5}
-.glasses{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.glasses{display:grid;grid-template-columns:repeat(5,36px);justify-content:space-between;gap:10px 6px;margin-top:12px}
 .glass{width:36px;height:46px;border:2px solid var(--rain);border-top-width:0;border-radius:3px 3px 10px 10px;background:var(--surface);padding:0}
 .glass[aria-pressed=true]{background:var(--rain)}
 
