@@ -275,7 +275,21 @@ Próximo período|Next period
 Meta de água: 10 copos por dia, igual para todos.|Water goal: 10 glasses a day, the same for everyone.
 Na última hora antes de dormir, você ficou sem tela e com a luz ambiente baixa?|In the last hour before bed, did you stay off screens with the lights dimmed?
 SIM|YES
-NÃO|NO`;
+NÃO|NO
+Você já tem conta|You already have an account
+Quer entrar também nesta turma? Seu dia passa a contar aqui a partir de hoje.|Want to join this group too? Your days count here starting today.
+Entrar nesta turma|Join this group
+Minhas turmas|My groups
+Meu código:|My code:
+Com ele e a sua senha você entra em qualquer aparelho. Não é o código da turma.|With it and your password you can sign in on any device. It is not the group code.
+Você está aqui|You are here
+Carregando…|Loading…
+Código de outra turma|Another group's code
+Entrar em outra turma|Join another group
+O que você marcar no dia vale em todas as suas turmas.|What you log each day counts in all your groups.
+Você entrou na turma|You joined the group
+Essa turma está cheia.|That group is full.
+Código da turma ou seu código pessoal|Group code or your personal code`;
 const D=new Map(T.split("\n").map(l=>l.split("|")));
 const M="janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro".split(" "),E="January February March April May June July August September October November December".split(" ");
 const W={domingo:"Sunday",segunda:"Monday","terça":"Tuesday",quarta:"Wednesday",quinta:"Thursday",sexta:"Friday","sábado":"Saturday"};
