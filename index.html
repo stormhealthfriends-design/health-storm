@@ -293,7 +293,7 @@ function parts(id,day){
   const d=(logs[id]||{})[day],sum=a=>(a||[]).filter(Boolean).length;
   if(!d)return{agua:0,comida:0,ex:0,sono:0,tela:0,h:0,mente:0,conexao:0};
   const v=verdict(social(d));
-  return{agua:Math.round(PTS.agua*Math.min(1,(d.w||0)/Math.max(1,d.g||8))),comida:sum(d.f)*PTS.comida,
+  return{agua:Math.round(PTS.agua*Math.min(1,(d.w||0)/10)),comida:sum(d.f)*PTS.comida,
    ex:d.e==="a"?PTS.exCurto:d.e==="b"?PTS.exLongo:d.e==="r"&&restInfo(id,day).ok?PTS.descanso:0,
    sono:sum(d.s)*PTS.sono,tela:v==null?0:PTS.tela[v],h:d.hb&&habitState(id).ok?PTS.habito:0,mente:d.m?PTS.mente:0,conexao:d.c?PTS.conexao:0};
 }
@@ -384,7 +384,7 @@ function ranking(rg){
 
 /* ---------- Salvar o dia ---------- */
 const pending=new Set();let sT;
-function mine(d){const L=logs[me.id]=logs[me.id]||{};return L[d]=L[d]||{g:members[me.id].glasses,w:0,f:[0,0,0,0,0],e:"",s:[0,0,0,0,0],r:{},hb:0,m:0,c:0}}
+function mine(d){const L=logs[me.id]=logs[me.id]||{};return L[d]=L[d]||{g:10,w:0,f:[0,0,0,0,0],e:"",s:[0,0,0,0,0],r:{},hb:0,m:0,c:0}}
 function queue(){pending.add(day.slice(0,4));clearTimeout(sT);sT=setTimeout(flush,600)}
 async function flush(){
   for(const y of [...pending]){
@@ -445,7 +445,7 @@ function sky(){
    ${top.map(x=>`<div class="pos ${x.id===me.id?"eu":""}"><strong>${x.n?x.pos+"º":"–"}</strong>${av(members[x.id],32)}<span class="grow">${esc(members[x.id].name)}</span><strong>${x.n} pts</strong></div>`).join("")}</div></header>`;
 }
 function vHoje(){
-  const M=members[me.id],d=(logs[me.id]||{})[day]||{g:M.glasses,f:[],s:[],r:{}},p=parts(me.id,day),g=d.g||8,wk=monday(day);
+  const M=members[me.id],d=(logs[me.id]||{})[day]||{g:10,f:[],s:[],r:{}},p=parts(me.id,day),g=10,wk=monday(day);
   const rest=[0,1,2,3,4,5,6].filter(i=>((logs[me.id]||{})[add(wk,i)]||{}).e==="r").length,ri=d.e==="r"?restInfo(me.id,day):null;
   let gl="";for(let i=1;i<=g;i++)gl+=`<button class="glass" data-a="w" data-v="${i}" aria-pressed="${(d.w||0)>=i}" aria-label="${i} ${i>1?"copos":"copo"}"></button>`;
   return `${sky()}
@@ -531,7 +531,7 @@ function vEu(){
   ${comSenha?`<h2>Minha senha</h2>${campo("velha","Senha atual")}${campo("s1","Senha nova",1)}${campo("s2","Repita a senha nova",1)}<button class="btn ghost wide" data-a="trocar">Trocar senha</button><button class="btn ghost wide" data-a="sair">Sair deste aparelho</button>`:""}
   <h2>Apagar</h2>${delAsk?`<p>Isso apaga seu perfil, pontos, fotos e avaliações. Não dá para desfazer.</p><button class="btn danger wide" data-a="del2">Apagar tudo</button><button class="btn ghost wide" data-a="delno">Cancelar</button>`:`<button class="btn danger wide" data-a="del">Apagar meus dados</button>`}</div>`;
 }
-const goals=m=>`<label class="f">Copos de água por dia<input type="number" inputmode="numeric" min="1" max="20" data-d="glasses" value="${esc(m.glasses)}"></label>
+const goals=m=>`<p>Meta de água: 10 copos por dia, igual para todos.</p>
 <label class="f">Um hábito saudável<input type="text" maxlength="60" placeholder="Ler 10 páginas por dia" data-d="habit" value="${esc(m.habit)}"></label>
 <p class="soft small">Seja específico, para a turma saber se foi cumprido. Ele só vale ponto depois que todo mundo aprovar, e trocar o hábito abre nova votação.</p>`;
 
@@ -550,7 +550,7 @@ async function guardarMeu(){if(me)await write("me-"+me.id,me,false)}
 /* ---------- Cadastro e reavaliação ---------- */
 function startDraft(old,again){
   const m=old&&members[old.id];
-  draft={again:!!again,id:old?old.id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),name:m?m.name:"",bio:m&&m.bio||"",senha:"",senha2:"",photo:m?m.photo:"",glasses:m?m.glasses:8,habit:m?m.habit:"",scores:{},weight:"",text:"",share:old?!!old.share:false};step=again?1:0;
+  draft={again:!!again,id:old?old.id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),name:m?m.name:"",bio:m&&m.bio||"",senha:"",senha2:"",photo:m?m.photo:"",glasses:10,habit:m?m.habit:"",scores:{},weight:"",text:"",share:old?!!old.share:false};step=again?1:0;
 }
 function vDraft(){
   const D=draft,first=D.again?1:0,last=D.again?4:5,pc=(step-first+1)/(last-first+1)*100;let b="";
@@ -569,7 +569,7 @@ function vDraft(){
   return `<div class="pad stack"><div class="prog"><i style="width:${pc}%"></i></div>${b}<div class="row">${step>first||D.again?`<button class="btn ghost" data-a="prev">${step>first?"Voltar":"Cancelar"}</button>`:""}<button class="btn grow" data-a="next">${step===last?(D.again?"Salvar avaliação":"Entrar na tempestade"):"Continuar"}</button></div></div>`;
 }
 const num=(v,a,b,def)=>{const n=parseFloat(String(v).replace(",","."));return isFinite(n)?Math.min(b,Math.max(a,n)):def};
-const clean=m=>({name:m.name.trim(),photo:m.photo,glasses:Math.round(num(m.glasses,1,20,8)),habit:m.habit.trim(),bio:(m.bio||"").trim()});
+const clean=m=>({name:m.name.trim(),photo:m.photo,glasses:10,habit:m.habit.trim(),bio:(m.bio||"").trim()});
 const pub=l=>l.map(({date,scores})=>({date,scores}));
 async function finish(){
   if(busy)return;busy=true;const D=draft;
